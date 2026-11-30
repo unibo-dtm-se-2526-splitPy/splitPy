@@ -43,7 +43,7 @@ def list_groups(by: CurrentUser, services: AppServices) -> list[GroupSummaryResp
 
 @router.get("/{group_id}")
 def get_group(group_id: UUID, by: CurrentUser, services: AppServices) -> GroupResponse:
-    group = GetGroup(services.units()).execute(group_id=GroupId(group_id))
+    group = GetGroup(services.units()).execute(group_id=GroupId(group_id), by=by)
     return GroupResponse.from_domain(group)
 
 

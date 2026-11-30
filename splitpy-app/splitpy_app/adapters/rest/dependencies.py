@@ -3,12 +3,11 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Depends, Header, Request
 
 from splitpy_app.adapters.rest.problems import Unauthenticated
-from splitpy_app.adapters.rest.tokens import TokenIssuer
+from splitpy_app.adapters.rest.tokens import InvalidToken, TokenIssuer
 from splitpy_app.application.ports import UnitOfWork
 from splitpy_core.domain.ids import UserId
 from splitpy_core.ports.clock import Clock
@@ -31,15 +30,20 @@ def services(request: Request) -> Services:
     return request.app.state.services
 
 
-def current_user(x_user_id: Annotated[str | None, Header()] = None) -> UserId:
-    """Until the JWT arrives (M7) the caller names itself in X-User-Id; only this changes then."""
-    if x_user_id is None:
-        raise Unauthenticated("missing X-User-Id header")
+AppServices = Annotated[Services, Depends(services)]
+
+
+def current_user(
+    services: AppServices, authorization: Annotated[str | None, Header()] = None
+) -> UserId:
+    """The user of the bearer token issued at login (RF-02)."""
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise Unauthenticated("missing bearer token")
     try:
-        return UserId(UUID(x_user_id))
-    except ValueError:
-        raise Unauthenticated("X-User-Id is not a UUID") from None
+        return services.tokens.subject_of(token, at=services.clock.now())
+    except InvalidToken as error:
+        raise Unauthenticated(str(error)) from None
 
 
 CurrentUser = Annotated[UserId, Depends(current_user)]
-AppServices = Annotated[Services, Depends(services)]

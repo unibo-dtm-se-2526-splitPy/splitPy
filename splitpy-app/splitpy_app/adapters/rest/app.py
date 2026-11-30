@@ -12,7 +12,7 @@ from splitpy_app.adapters.rest.problems import (
     problem_for,
     validation_problem,
 )
-from splitpy_app.adapters.rest.routers import auth, expenses, groups, insights, payments
+from splitpy_app.adapters.rest.routers import auth, expenses, groups, insights, payments, users
 from splitpy_core.domain.errors import DomainError
 
 API_PREFIX = "/api/v1"
@@ -34,6 +34,7 @@ def api() -> FastAPI:
     # Starlette answers with this one and then re-raises, so the server still logs the error.
     app.add_exception_handler(Exception, _error)
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(users.router, prefix=API_PREFIX)
     app.include_router(groups.router, prefix=API_PREFIX)
     app.include_router(expenses.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)
@@ -51,6 +52,11 @@ async def _error(request: Request, error: Exception) -> JSONResponse:
 
 
 def _response(problem: Problem) -> JSONResponse:
+    # A 401 names the scheme the client has to use (RFC 6750).
+    headers = {"WWW-Authenticate": "Bearer"} if problem.status == 401 else None
     return JSONResponse(
-        problem.to_dict(), status_code=problem.status, media_type=PROBLEM_CONTENT_TYPE
+        problem.to_dict(),
+        status_code=problem.status,
+        media_type=PROBLEM_CONTENT_TYPE,
+        headers=headers,
     )
