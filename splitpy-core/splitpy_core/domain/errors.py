@@ -91,6 +91,10 @@ class EmailAlreadyRegistered(IdentityError):
     code = "EMAIL_ALREADY_REGISTERED"
 
 
+class InvalidCredentials(IdentityError):
+    code = "INVALID_CREDENTIALS"
+
+
 class EntityNotFound(DomainError):
     code = "ENTITY_NOT_FOUND"
 
