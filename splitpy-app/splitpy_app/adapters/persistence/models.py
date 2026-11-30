@@ -104,7 +104,7 @@ class MemberRow(Base):
     group_id: Mapped[UUID] = mapped_column(
         ForeignKey("groups.id", ondelete="CASCADE"), primary_key=True
     )
-    # For "my groups". No foreign key to users yet: they arrive with authentication.
+    # For "my groups". No foreign key to users: groups and identity share only the UserId.
     user_id: Mapped[UUID] = mapped_column(primary_key=True, index=True)
     role: Mapped[str]
     joined_at: Mapped[datetime]
@@ -181,6 +181,16 @@ class EventRow(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON().with_variant(JSONB, "postgresql"))
     actor_id: Mapped[UUID]
     occurred_at: Mapped[datetime]
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    # Lowercase in the domain, so the unique constraint covers every spelling (RF-01).
+    email: Mapped[str] = mapped_column(unique=True)
+    display_name: Mapped[str]
+    password_hash: Mapped[str]
 
 
 # Listing and reporting skip removed expenses, so the index leaves them out.
