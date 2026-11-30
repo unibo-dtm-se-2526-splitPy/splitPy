@@ -74,7 +74,7 @@ class TestStatus:
         assert (problem.status, problem.code) == (409, "CONCURRENCY_CONFLICT")
 
     def test_missing_user_is_unauthenticated(self):
-        problem = problem_for(Unauthenticated("missing X-User-Id header"), INSTANCE)
+        problem = problem_for(Unauthenticated("missing bearer token"), INSTANCE)
         assert (problem.status, problem.code) == (401, "UNAUTHENTICATED")
 
 

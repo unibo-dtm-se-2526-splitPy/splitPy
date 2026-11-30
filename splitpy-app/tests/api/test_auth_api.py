@@ -103,3 +103,25 @@ class TestLogin:
 
         assert response.status_code == 401
         assert response.json()["code"] == "INVALID_CREDENTIALS"
+
+
+class TestMe:
+    def test_rf02_logged_in_user_reads_their_profile(self):
+        client = registered_client()
+        token = client.post(LOGIN, json={"email": "alice@example.com", "password": PASSWORD})
+
+        response = client.get(
+            f"{API}/users/me", headers={"Authorization": f"Bearer {token.json()['access_token']}"}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "id": str(FIRST_ID),
+            "email": "alice@example.com",
+            "display_name": "Alice",
+        }
+
+    def test_rf02_profile_needs_a_token(self):
+        response = registered_client().get(f"{API}/users/me")
+
+        assert response.status_code == 401

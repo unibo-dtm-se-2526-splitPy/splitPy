@@ -149,12 +149,12 @@ class TestGetGroup:
     def test_rf04_returns_the_stored_group(self):
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB)
-        group = GetGroup(uow).execute(group_id=GROUP_ID)
+        group = GetGroup(uow).execute(group_id=GROUP_ID, by=ALICE)
         assert (group.id, group.name, group.version) == (GROUP_ID, "Flat", 1)
 
     def test_unknown_group_is_not_found(self):
         with pytest.raises(GroupNotFound):
-            GetGroup(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            GetGroup(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)
 
 
 class TestListMyGroups:
