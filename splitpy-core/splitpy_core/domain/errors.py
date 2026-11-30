@@ -79,6 +79,18 @@ class InvalidDateRange(DomainError):
     code = "INVALID_DATE_RANGE"
 
 
+class IdentityError(DomainError):
+    code = "IDENTITY_ERROR"
+
+
+class InvalidEmail(IdentityError):
+    code = "INVALID_EMAIL"
+
+
+class EmailAlreadyRegistered(IdentityError):
+    code = "EMAIL_ALREADY_REGISTERED"
+
+
 class EntityNotFound(DomainError):
     code = "ENTITY_NOT_FOUND"
 
@@ -93,3 +105,7 @@ class ExpenseNotFound(EntityNotFound):
 
 class PaymentNotFound(EntityNotFound):
     code = "PAYMENT_NOT_FOUND"
+
+
+class UserNotFound(EntityNotFound):
+    code = "USER_NOT_FOUND"

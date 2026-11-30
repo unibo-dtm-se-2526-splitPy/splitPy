@@ -8,16 +8,18 @@ import pytest
 from splitpy_app.adapters.persistence.database import SqlAlchemyUnitOfWork
 from splitpy_app.adapters.persistence.in_memory import InMemoryUnitOfWork
 from splitpy_app.application.ports import RecordedEvent, UnitOfWork
-from splitpy_core.domain.errors import GroupNotFound
+from splitpy_core.domain.errors import GroupNotFound, UserNotFound
 from splitpy_core.domain.events import GroupCreated
 from splitpy_core.domain.group import Group
 from splitpy_core.domain.ids import GroupId, UserId
 from splitpy_core.domain.money import Currency
+from splitpy_core.domain.user import Email, User
 
 EUR = Currency("EUR")
 ALICE = UserId(UUID(int=1))
 GROUP_ID = GroupId(UUID(int=10))
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
+ALICE_USER = User(ALICE, Email("alice@example.com"), "Alice", "$argon2id$hash")
 CREATED = GroupCreated(group_id=GROUP_ID, name="Flat", currency=EUR, founder=ALICE)
 
 
@@ -64,3 +66,16 @@ class TestUnitOfWork:
             create_group(uow)
         with uow, pytest.raises(GroupNotFound):
             uow.groups.get(GROUP_ID)
+
+    def test_rf01_users_are_committed_with_the_unit(self, uow):
+        with uow:
+            uow.users.add(ALICE_USER)
+            uow.commit()
+        with uow:
+            assert uow.users.get(ALICE) == ALICE_USER
+
+    def test_rf01_users_without_commit_are_discarded(self, uow):
+        with uow:
+            uow.users.add(ALICE_USER)
+        with uow, pytest.raises(UserNotFound):
+            uow.users.get(ALICE)
