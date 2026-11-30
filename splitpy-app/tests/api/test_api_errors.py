@@ -2,13 +2,12 @@
 
 from uuid import UUID
 
-from api_support import API, api_client, as_user
+from api_support import API, api_client, as_user, services
 from fastapi.testclient import TestClient
-from support import ALICE, BOB, GROUP_ID, FixedClock, SequentialIds, load, stored_group
+from support import ALICE, BOB, GROUP_ID, load, stored_group
 
 from splitpy_app.adapters.persistence.in_memory import InMemoryUnitOfWork
 from splitpy_app.adapters.rest.app import create_app
-from splitpy_app.adapters.rest.dependencies import Services
 from splitpy_app.adapters.rest.problems import PROBLEM_CONTENT_TYPE
 
 PAYMENTS = f"{API}/groups/{GROUP_ID}/payments"
@@ -102,8 +101,7 @@ def test_unexpected_error_is_500_without_internal_details():
     def broken_units():
         raise RuntimeError("database password is hunter2")
 
-    services = Services(units=broken_units, clock=FixedClock(), ids=SequentialIds())
-    client = TestClient(create_app(services), raise_server_exceptions=False)
+    client = TestClient(create_app(services(broken_units)), raise_server_exceptions=False)
 
     response = client.get(PAYMENTS, headers=as_user(ALICE))
 

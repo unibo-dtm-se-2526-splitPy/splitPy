@@ -10,9 +10,11 @@ from splitpy_core.domain import errors
 from splitpy_core.domain.errors import (
     AlreadyAMember,
     DomainError,
+    EmailAlreadyRegistered,
     ExpenseNotFound,
     GroupArchived,
     GroupNotFound,
+    InvalidCredentials,
     MemberHasNonZeroBalance,
     NotAMember,
     NotAnAdministrator,
@@ -44,6 +46,14 @@ class TestStatus:
     @pytest.mark.parametrize("error", [GroupArchived, AlreadyAMember])
     def test_state_conflict_is_409(self, error):
         assert problem_for(error("conflict"), INSTANCE).status == 409
+
+    def test_rf01_email_already_registered_is_a_conflict(self):
+        problem = problem_for(EmailAlreadyRegistered("alice@example.com"), INSTANCE)
+        assert (problem.status, problem.code) == (409, "EMAIL_ALREADY_REGISTERED")
+
+    def test_rf02_wrong_credentials_are_unauthenticated(self):
+        problem = problem_for(InvalidCredentials("wrong email or password"), INSTANCE)
+        assert (problem.status, problem.code) == (401, "INVALID_CREDENTIALS")
 
     def test_i03_non_member_payer_or_participant_is_unprocessable(self):
         # The 403 for a caller outside the group comes from the membership guard, not from here.

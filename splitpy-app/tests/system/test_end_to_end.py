@@ -1,7 +1,7 @@
-"""End-to-end scenarios on the REST API, one class per requirement (RF-04 to RF-16).
+"""End-to-end scenarios on the REST API, one class per requirement (RF-01, RF-02, RF-04 to RF-16).
 
 Every fact goes through a request, as a client would record it: nothing is stored behind the API.
-Registration, login and the membership guard (RF-01 to RF-03) come with the authentication.
+The token check and the membership guard (rest of RF-02, RF-03) come with the authentication.
 """
 
 import pytest
@@ -11,6 +11,7 @@ from support import ALICE, BOB, CAROL, DAVE
 
 from splitpy_app.adapters.persistence.in_memory import InMemoryUnitOfWork
 from splitpy_core.domain.ids import UserId
+from splitpy_core.domain.user import Email
 
 GROUPS = f"{API}/groups"
 A, B, C, D = (str(user) for user in (ALICE, BOB, CAROL, DAVE))
@@ -74,6 +75,40 @@ def register(client: TestClient, group: str, body: dict[str, object]) -> dict[st
 def balances(client: TestClient, group: str) -> dict[str, int]:
     response = client.get(f"{group}/balances", headers=as_user(ALICE))
     return {user: amount["cents"] for user, amount in response.json()["by_member"].items()}
+
+
+class TestRf01Register:
+    def test_rf01_user_registers_once_and_only_the_hash_is_stored(self):
+        uow = InMemoryUnitOfWork()
+        client = api_client(uow)
+        body = {"email": "alice@example.com", "display_name": "Alice", "password": "correct horse"}
+
+        registered = client.post(f"{API}/auth/register", json=body)
+        again = client.post(f"{API}/auth/register", json=body)
+
+        assert registered.status_code == 201
+        assert again.status_code == 409
+        with uow:
+            stored = uow.users.get_by_email(Email("alice@example.com"))
+        assert stored.password_hash.startswith("$argon2id$")
+        assert "correct horse" not in stored.password_hash
+
+
+class TestRf02Login:
+    def test_rf02_registered_user_gets_a_token_and_a_wrong_password_does_not(self, client):
+        body = {"email": "alice@example.com", "display_name": "Alice", "password": "correct horse"}
+        client.post(f"{API}/auth/register", json=body)
+
+        logged_in = client.post(
+            f"{API}/auth/login", json={"email": "alice@example.com", "password": "correct horse"}
+        )
+        refused = client.post(
+            f"{API}/auth/login", json={"email": "alice@example.com", "password": "wrong horse"}
+        )
+
+        assert logged_in.status_code == 200
+        assert logged_in.json()["access_token"]
+        assert refused.status_code == 401
 
 
 class TestRf04CreateGroup:

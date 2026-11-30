@@ -21,8 +21,8 @@ def test_rnf06_export_writes_the_spec(tmp_path):
 
 def test_rnf06_every_route_is_under_api_v1():
     paths = json.loads(spec_text())["paths"]
-    assert len(paths) == 11
-    assert all(path.startswith("/api/v1/groups") for path in paths)
+    assert len(paths) == 13
+    assert all(path.startswith("/api/v1/") for path in paths)
 
 
 def test_rnf06_spec_version_is_the_api_version_in_the_path():
