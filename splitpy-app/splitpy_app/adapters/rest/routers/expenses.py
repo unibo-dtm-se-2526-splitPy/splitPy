@@ -51,6 +51,7 @@ def list_expenses(
 ) -> ExpensePageResponse:
     listed = ListExpenses(services.units()).execute(
         group_id=GroupId(group_id),
+        by=by,
         start=start,
         end=end,
         category=category,
@@ -69,7 +70,7 @@ def get_expense(
     group_id: UUID, expense_id: UUID, by: CurrentUser, services: AppServices
 ) -> ExpenseResponse:
     expense = GetExpense(services.units()).execute(
-        group_id=GroupId(group_id), expense_id=ExpenseId(expense_id)
+        group_id=GroupId(group_id), expense_id=ExpenseId(expense_id), by=by
     )
     return ExpenseResponse.from_domain(expense)
 
@@ -83,7 +84,7 @@ def update_expense(
     services: AppServices,
 ) -> ExpenseResponse:
     # An exact split is read in the group currency.
-    group = GetGroup(services.units()).execute(group_id=GroupId(group_id))
+    group = GetGroup(services.units()).execute(group_id=GroupId(group_id), by=by)
     expense = UpdateExpense(services.units(), services.clock).execute(
         group_id=group.id,
         expense_id=ExpenseId(expense_id),

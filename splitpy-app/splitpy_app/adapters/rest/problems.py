@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar
 
+from splitpy_app.application.membership import NotAGroupMember
 from splitpy_core.domain.errors import (
     AlreadyAMember,
     DomainError,
@@ -38,6 +39,7 @@ class Unauthenticated(Exception):
 # Not domain errors, but the client caused them and can act on them.
 STATUS_BY_CLIENT_ERROR: Mapping[type[Exception], int] = {
     Unauthenticated: 401,
+    NotAGroupMember: 403,
     ConcurrencyConflict: 409,
 }
 

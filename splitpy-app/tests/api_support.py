@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
-from support import FixedClock, SequentialIds
+from support import NOW, FixedClock, SequentialIds
 
 from splitpy_app.adapters.persistence.in_memory import InMemoryUnitOfWork
 from splitpy_app.adapters.rest.app import Services, create_app
@@ -34,4 +34,6 @@ def api_client(uow: InMemoryUnitOfWork) -> TestClient:
 
 
 def as_user(user: UserId) -> dict[str, str]:
-    return {"X-User-Id": str(user)}
+    """The header of a user logged in at the instant of the fixed clock."""
+    token = TokenIssuer(SECRET, TOKEN_LIFETIME).issue(user, at=NOW)
+    return {"Authorization": f"Bearer {token}"}

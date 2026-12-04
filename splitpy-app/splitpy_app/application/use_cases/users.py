@@ -39,3 +39,12 @@ class Login:
         if not self._passwords.verify(user.password_hash, password):
             raise InvalidCredentials("wrong email or password")
         return user
+
+
+class GetUser:
+    def __init__(self, uow: UnitOfWork) -> None:
+        self._uow = uow
+
+    def execute(self, *, user_id: UserId) -> User:
+        with self._uow:
+            return self._uow.users.get(user_id)

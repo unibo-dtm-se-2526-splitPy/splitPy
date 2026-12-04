@@ -2,13 +2,15 @@
 
 from uuid import UUID
 
-from api_support import API, api_client, as_user, services
+import pytest
+from api_support import API, SECRET, TOKEN_LIFETIME, api_client, as_user, services
 from fastapi.testclient import TestClient
-from support import ALICE, BOB, GROUP_ID, load, stored_group
+from support import ALICE, BOB, CAROL, GROUP_ID, NOW, T0, load, stored_group
 
 from splitpy_app.adapters.persistence.in_memory import InMemoryUnitOfWork
 from splitpy_app.adapters.rest.app import create_app
 from splitpy_app.adapters.rest.problems import PROBLEM_CONTENT_TYPE
+from splitpy_app.adapters.rest.tokens import TokenIssuer
 
 PAYMENTS = f"{API}/groups/{GROUP_ID}/payments"
 PAYMENT = {
@@ -25,18 +27,47 @@ def group_of_alice_and_bob() -> InMemoryUnitOfWork:
     return uow
 
 
-def test_a_request_without_user_is_unauthenticated():
+def test_rf02_request_without_a_token_is_unauthenticated():
     response = api_client(group_of_alice_and_bob()).get(PAYMENTS)
 
     assert response.status_code == 401
     assert response.headers["content-type"] == PROBLEM_CONTENT_TYPE
+    assert response.headers["www-authenticate"] == "Bearer"
     assert response.json()["code"] == "UNAUTHENTICATED"
 
 
-def test_a_user_id_that_is_not_a_uuid_is_unauthenticated():
-    response = api_client(group_of_alice_and_bob()).get(PAYMENTS, headers={"X-User-Id": "alice"})
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Authorization": "Bearer not-a-token"},
+        {"Authorization": f"Basic {TokenIssuer(SECRET, TOKEN_LIFETIME).issue(ALICE, at=NOW)}"},
+        {"Authorization": f"Bearer {TokenIssuer(SECRET, TOKEN_LIFETIME).issue(ALICE, at=T0)}"},
+        {"X-User-Id": str(ALICE)},
+    ],
+    ids=["not a token", "not bearer", "expired", "user id header"],
+)
+def test_rf02_request_without_a_valid_bearer_token_is_unauthenticated(headers):
+    response = api_client(group_of_alice_and_bob()).get(PAYMENTS, headers=headers)
 
     assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_rf03_outsider_cannot_read_the_group():
+    response = api_client(group_of_alice_and_bob()).get(PAYMENTS, headers=as_user(CAROL))
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "NOT_A_GROUP_MEMBER"
+
+
+def test_rf03_outsider_cannot_write_to_the_group():
+    uow = group_of_alice_and_bob()
+
+    response = api_client(uow).post(PAYMENTS, json=PAYMENT, headers=as_user(CAROL))
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "NOT_A_GROUP_MEMBER"
+    assert list(load(uow).payments()) == []
 
 
 def test_rf12_unknown_group_is_not_found():

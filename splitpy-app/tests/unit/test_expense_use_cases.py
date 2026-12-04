@@ -244,13 +244,13 @@ class TestListPayments:
             by=BOB,
         )
 
-        assert ListPayments(uow).execute(group_id=GROUP_ID) == [
+        assert ListPayments(uow).execute(group_id=GROUP_ID, by=ALICE) == [
             Payment(PaymentId(FIRST_ID), BOB, ALICE, eur("15.00"), DAY)
         ]
 
     def test_rf12_unknown_group_raises_group_not_found(self):
         with pytest.raises(GroupNotFound):
-            ListPayments(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            ListPayments(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)
 
 
 class TestGetExpense:
@@ -258,7 +258,7 @@ class TestGetExpense:
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB, CAROL)
         stored_dinner(uow)
-        expense = GetExpense(uow).execute(group_id=GROUP_ID, expense_id=EXPENSE_ID)
+        expense = GetExpense(uow).execute(group_id=GROUP_ID, by=ALICE, expense_id=EXPENSE_ID)
         assert (expense.id, expense.amount) == (EXPENSE_ID, eur("30.00"))
 
     def test_rf09_removed_expense_is_not_found(self):
@@ -267,7 +267,7 @@ class TestGetExpense:
         stored_dinner(uow)
         RemoveExpense(uow, FixedClock()).execute(group_id=GROUP_ID, expense_id=EXPENSE_ID, by=ALICE)
         with pytest.raises(ExpenseNotFound):
-            GetExpense(uow).execute(group_id=GROUP_ID, expense_id=EXPENSE_ID)
+            GetExpense(uow).execute(group_id=GROUP_ID, by=ALICE, expense_id=EXPENSE_ID)
 
 
 class TestListExpenses:
@@ -280,14 +280,14 @@ class TestListExpenses:
             (102, date(2026, 1, 20), Category.FOOD, ALICE),
             (103, date(2026, 1, 10), Category.FOOD, ALICE),
         )
-        assert ids(ListExpenses(uow).execute(group_id=GROUP_ID)) == [102, 103, 101]
+        assert ids(ListExpenses(uow).execute(group_id=GROUP_ID, by=ALICE)) == [102, 103, 101]
 
     def test_rf09_removed_expenses_are_not_listed(self):
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB, CAROL)
         stored_dinner(uow)
         RemoveExpense(uow, FixedClock()).execute(group_id=GROUP_ID, expense_id=EXPENSE_ID, by=ALICE)
-        assert ListExpenses(uow).execute(group_id=GROUP_ID) == []
+        assert ListExpenses(uow).execute(group_id=GROUP_ID, by=ALICE) == []
 
     def test_rf14_period_bounds_are_inclusive(self):
         uow = InMemoryUnitOfWork()
@@ -299,7 +299,7 @@ class TestListExpenses:
             (103, date(2026, 1, 20), Category.FOOD, ALICE),
         )
         listed = ListExpenses(uow).execute(
-            group_id=GROUP_ID, start=date(2026, 1, 15), end=date(2026, 1, 20)
+            group_id=GROUP_ID, by=ALICE, start=date(2026, 1, 15), end=date(2026, 1, 20)
         )
         assert ids(listed) == [103, 102]
 
@@ -312,9 +312,11 @@ class TestListExpenses:
             (102, DAY, Category.FOOD, BOB),
             (103, DAY, Category.TRANSPORT, BOB),
         )
-        listed = ListExpenses(uow).execute(group_id=GROUP_ID, category=Category.FOOD, paid_by=BOB)
+        listed = ListExpenses(uow).execute(
+            group_id=GROUP_ID, by=ALICE, category=Category.FOOD, paid_by=BOB
+        )
         assert ids(listed) == [102]
 
     def test_unknown_group_is_not_found(self):
         with pytest.raises(GroupNotFound):
-            ListExpenses(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            ListExpenses(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)

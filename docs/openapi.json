@@ -87,16 +87,16 @@
         }
       }
     },
-    "/api/v1/groups": {
-      "post": {
+    "/api/v1/users/me": {
+      "get": {
         "tags": [
-          "groups"
+          "users"
         ],
-        "summary": "Create Group",
-        "operationId": "create_group_api_v1_groups_post",
+        "summary": "Me",
+        "operationId": "me_api_v1_users_me_get",
         "parameters": [
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -108,7 +108,56 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/groups": {
+      "post": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Create Group",
+        "operationId": "create_group_api_v1_groups_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
             }
           }
         ],
@@ -153,7 +202,7 @@
         "operationId": "list_groups_api_v1_groups_get",
         "parameters": [
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -165,7 +214,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -216,7 +265,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -228,7 +277,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -273,7 +322,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -285,7 +334,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -342,7 +391,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -354,7 +403,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -438,7 +487,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -450,7 +499,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -490,7 +539,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -502,7 +551,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -647,7 +696,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -659,7 +708,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -716,7 +765,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -728,7 +777,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -783,7 +832,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -795,7 +844,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -860,7 +909,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -872,7 +921,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -912,7 +961,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -924,7 +973,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -979,7 +1028,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -991,7 +1040,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -1042,7 +1091,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -1054,7 +1103,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -1101,7 +1150,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -1113,7 +1162,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -1180,7 +1229,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -1192,7 +1241,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
@@ -1262,7 +1311,7 @@
             }
           },
           {
-            "name": "x-user-id",
+            "name": "authorization",
             "in": "header",
             "required": false,
             "schema": {
@@ -1274,7 +1323,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-User-Id"
+              "title": "Authorization"
             }
           }
         ],
