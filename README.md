@@ -20,6 +20,16 @@ Hexagonal (ports and adapters). Dependencies always point inwards: `splitpy-core
 imports nothing from `splitpy-app`. The repository port has two interchangeable
 implementations, in-memory and SQLAlchemy, validated by the same contract test suite.
 
+## Run with Docker
+
+Requires Docker with Compose. Copy the configuration and set `JWT_SECRET`:
+
+    cp .env.example .env
+    docker compose up --build
+
+The API listens on http://localhost:8000, with its interactive documentation at `/docs`.
+The database migrations run when the api container starts.
+
 ## Development
 
 Requires Python 3.12+ and Poetry 2.x.
