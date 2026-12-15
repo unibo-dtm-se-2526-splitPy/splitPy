@@ -45,6 +45,20 @@ class SequentialIds:
         return id
 
 
+class PlainHasher:
+    """Readable hashes for the tests of the use cases; the Argon2 one is tested on its own."""
+
+    def __init__(self) -> None:
+        self.hashed: list[str] = []
+
+    def hash(self, password: str) -> str:
+        self.hashed.append(password)
+        return f"hashed:{password}"
+
+    def verify(self, password_hash: str, password: str) -> bool:
+        return password_hash == f"hashed:{password}"
+
+
 def eur(amount: str) -> Money:
     return Money.from_decimal(Decimal(amount), EUR)
 

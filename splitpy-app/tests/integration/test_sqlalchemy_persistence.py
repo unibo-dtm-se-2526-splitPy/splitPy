@@ -7,8 +7,10 @@ from sqlalchemy import event
 from support import ALICE, BOB, EUR, GROUP_ID, T0
 
 from splitpy_app.adapters.persistence.database import SqlAlchemyUnitOfWork
+from splitpy_core.domain.errors import EmailAlreadyRegistered
 from splitpy_core.domain.group import Group
 from splitpy_core.domain.member import Role
+from splitpy_core.domain.user import Email, User
 from splitpy_core.ports.group_repository import ConcurrencyConflict
 
 
@@ -42,6 +44,16 @@ class TestConcurrentUnits:
             event.listen(sessions, "before_flush", lambda *_: first.commit(), once=True)
             with pytest.raises(ConcurrencyConflict):
                 second.groups.save(Group.create(GROUP_ID, "Trip", EUR, founder=BOB, at=T0))
+
+    def test_rf01_two_units_registering_the_same_email_conflict(self, sessions):
+        email = Email("alice@example.com")
+        first, second = SqlAlchemyUnitOfWork(sessions), SqlAlchemyUnitOfWork(sessions)
+        with first, second:
+            first.users.add(User(ALICE, email, "Alice", "$argon2id$hash"))
+            # The first unit commits after the second looked for the email, before it inserts.
+            event.listen(sessions, "before_flush", lambda *_: first.commit(), once=True)
+            with pytest.raises(EmailAlreadyRegistered):
+                second.users.add(User(BOB, email, "Bob", "$argon2id$hash"))
 
 
 class TestInstants:

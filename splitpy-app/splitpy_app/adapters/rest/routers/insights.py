@@ -28,13 +28,13 @@ router = APIRouter(prefix="/groups/{group_id}", tags=["insights"])
 
 @router.get("/balances")
 def balances(group_id: UUID, by: CurrentUser, services: AppServices) -> BalancesResponse:
-    computed = ComputeBalances(services.units()).execute(group_id=GroupId(group_id))
+    computed = ComputeBalances(services.units()).execute(group_id=GroupId(group_id), by=by)
     return BalancesResponse.from_domain(computed)
 
 
 @router.get("/settlement")
 def settlement(group_id: UUID, by: CurrentUser, services: AppServices) -> SettlementResponse:
-    plan = ComputeSettlement(services.units()).execute(group_id=GroupId(group_id))
+    plan = ComputeSettlement(services.units()).execute(group_id=GroupId(group_id), by=by)
     return SettlementResponse.from_domain(plan)
 
 
@@ -47,7 +47,7 @@ def report(
     services: AppServices,
 ) -> ReportResponse:
     generated = GenerateReport(services.units()).execute(
-        group_id=GroupId(group_id), period=DateRange(start, end)
+        group_id=GroupId(group_id), period=DateRange(start, end), by=by
     )
     return ReportResponse.from_domain(generated)
 
@@ -60,7 +60,7 @@ def activity(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> ActivityPageResponse:
-    recorded = ListActivity(services.units()).execute(group_id=GroupId(group_id))
+    recorded = ListActivity(services.units()).execute(group_id=GroupId(group_id), by=by)
     first = (page - 1) * size
     return ActivityPageResponse(
         items=[

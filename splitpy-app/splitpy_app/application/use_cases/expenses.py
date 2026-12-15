@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from splitpy_app.application.membership import group_for_member
 from splitpy_app.application.ports import UnitOfWork
 from splitpy_core.domain.category import Category
 from splitpy_core.domain.errors import ExpenseNotFound
@@ -34,7 +35,7 @@ class RegisterExpense:
     ) -> Expense:
         at = self._clock.now()
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
             expense = group.register_expense(
                 ExpenseId(self._ids.new_id()),
                 description,
@@ -61,7 +62,7 @@ class UpdateExpense:
     ) -> Expense:
         at = self._clock.now()
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
             expense = group.update_expense(expense_id, by=by, **changes)
             self._uow.groups.save(group)
             self._uow.events.append(group.pull_events(), at=at)
@@ -77,7 +78,7 @@ class RemoveExpense:
     def execute(self, *, group_id: GroupId, expense_id: ExpenseId, by: UserId) -> None:
         at = self._clock.now()
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
             group.remove_expense(expense_id, by=by, at=at)
             self._uow.groups.save(group)
             self._uow.events.append(group.pull_events(), at=at)
@@ -103,7 +104,7 @@ class RecordPayment:
     ) -> Payment:
         at = self._clock.now()
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
             payment = group.record_payment(
                 PaymentId(self._ids.new_id()),
                 debtor,
@@ -123,18 +124,18 @@ class ListPayments:
     def __init__(self, uow: UnitOfWork) -> None:
         self._uow = uow
 
-    def execute(self, *, group_id: GroupId) -> list[Payment]:
+    def execute(self, *, group_id: GroupId, by: UserId) -> list[Payment]:
         with self._uow:
-            return list(self._uow.groups.get(group_id).payments())
+            return list(group_for_member(self._uow, group_id, by).payments())
 
 
 class GetExpense:
     def __init__(self, uow: UnitOfWork) -> None:
         self._uow = uow
 
-    def execute(self, *, group_id: GroupId, expense_id: ExpenseId) -> Expense:
+    def execute(self, *, group_id: GroupId, expense_id: ExpenseId, by: UserId) -> Expense:
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
         for expense in group.active_expenses():
             if expense.id == expense_id:
                 return expense
@@ -149,6 +150,7 @@ class ListExpenses:
         self,
         *,
         group_id: GroupId,
+        by: UserId,
         start: date | None = None,
         end: date | None = None,
         category: Category | None = None,
@@ -156,7 +158,7 @@ class ListExpenses:
     ) -> list[Expense]:
         """Newest first (RF-14); within a day by id, the same order on every adapter."""
         with self._uow:
-            group = self._uow.groups.get(group_id)
+            group = group_for_member(self._uow, group_id, by)
         listed = [
             expense
             for expense in group.active_expenses()

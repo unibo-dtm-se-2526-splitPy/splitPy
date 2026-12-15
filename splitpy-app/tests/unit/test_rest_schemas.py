@@ -44,6 +44,7 @@ from splitpy_app.adapters.rest.schemas.insights import (
 )
 from splitpy_app.adapters.rest.schemas.money import MoneySchema
 from splitpy_app.adapters.rest.schemas.splits import SplitStrategyFactory, split_schema_for
+from splitpy_app.adapters.rest.schemas.users import RegisterRequest, UserResponse
 from splitpy_app.application.ports import RecordedEvent
 from splitpy_app.application.use_cases.expenses import RecordPayment, RegisterExpense
 from splitpy_core.domain.balances import Balances
@@ -59,6 +60,7 @@ from splitpy_core.domain.payment import Payment
 from splitpy_core.domain.report import SpendingReport
 from splitpy_core.domain.settlement import SettlementPlan, Transfer
 from splitpy_core.domain.split import EqualSplit, ExactSplit, PercentageSplit
+from splitpy_core.domain.user import Email, User
 from splitpy_core.ports.group_repository import GroupSummary
 
 EXPENSE_ID = ExpenseId(UUID(int=100))
@@ -375,4 +377,32 @@ class TestInsights:
             "type": type(event).__name__,
             "at": "2026-02-01T12:00:00Z",
             "data": data,
+        }
+
+
+class TestRegisterRequest:
+    def test_rnf08_password_is_left_out_of_the_repr(self):
+        request = RegisterRequest(
+            email="alice@example.com", display_name="Alice", password="correct horse"
+        )
+        assert "correct horse" not in repr(request)
+
+    def test_rf01_command_reads_the_email_and_hands_over_the_password(self):
+        request = RegisterRequest(
+            email=" Alice@Example.com", display_name="Alice", password="correct horse"
+        )
+        assert request.command() == {
+            "email": Email("alice@example.com"),
+            "display_name": "Alice",
+            "password": "correct horse",
+        }
+
+
+class TestUserResponse:
+    def test_rnf08_response_has_no_password_field(self):
+        user = User(ALICE, Email("alice@example.com"), "Alice", "$argon2id$hash")
+        assert UserResponse.from_domain(user).model_dump() == {
+            "id": ALICE.value,
+            "email": "alice@example.com",
+            "display_name": "Alice",
         }

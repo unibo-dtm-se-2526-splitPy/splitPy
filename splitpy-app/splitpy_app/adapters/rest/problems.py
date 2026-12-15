@@ -4,11 +4,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar
 
+from splitpy_app.application.membership import NotAGroupMember
 from splitpy_core.domain.errors import (
     AlreadyAMember,
     DomainError,
+    EmailAlreadyRegistered,
     EntityNotFound,
     GroupArchived,
+    InvalidCredentials,
     NotAnAdministrator,
 )
 from splitpy_core.ports.group_repository import ConcurrencyConflict
@@ -19,10 +22,12 @@ TYPE_BASE = "https://splitpy.example/errors/"
 # A caller outside the group gets 403 from the membership guard before reaching the domain, so
 # NotAMember here means a non-member payer or participant (I-03) and falls back to 422.
 STATUS_BY_ERROR: Mapping[type[DomainError], int] = {
+    InvalidCredentials: 401,
     NotAnAdministrator: 403,
     EntityNotFound: 404,
     GroupArchived: 409,
     AlreadyAMember: 409,
+    EmailAlreadyRegistered: 409,
 }
 INVARIANT_VIOLATION = 422
 
@@ -34,6 +39,7 @@ class Unauthenticated(Exception):
 # Not domain errors, but the client caused them and can act on them.
 STATUS_BY_CLIENT_ERROR: Mapping[type[Exception], int] = {
     Unauthenticated: 401,
+    NotAGroupMember: 403,
     ConcurrencyConflict: 409,
 }
 

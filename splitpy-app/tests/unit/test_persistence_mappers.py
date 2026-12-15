@@ -12,6 +12,8 @@ from splitpy_app.adapters.persistence.mappers import (
     event_to_row,
     group_from_row,
     group_to_row,
+    user_from_row,
+    user_to_row,
 )
 from splitpy_app.adapters.persistence.models import EventRow
 from splitpy_app.application.ports import RecordedEvent
@@ -22,6 +24,7 @@ from splitpy_core.domain.ids import ExpenseId, PaymentId, UserId
 from splitpy_core.domain.member import Role
 from splitpy_core.domain.money import Money
 from splitpy_core.domain.split import EqualSplit, ExactSplit, PercentageSplit, Shares
+from splitpy_core.domain.user import Email, User
 
 EXPENSE_ID = ExpenseId(UUID(int=100))
 PAYMENT_ID = PaymentId(UUID(int=200))
@@ -218,3 +221,13 @@ class TestEventMapping:
         )
         with pytest.raises(ValueError):
             event_from_row(row)
+
+
+class TestUserMapping:
+    def test_rf01_user_comes_back_unchanged(self):
+        user = User(ALICE, Email("alice@example.com"), "Alice", "$argon2id$hash")
+        assert user_from_row(user_to_row(user)) == user
+
+    def test_rnf08_row_stores_the_hash_and_no_plain_password(self):
+        row = user_to_row(User(ALICE, Email("alice@example.com"), "Alice", "$argon2id$hash"))
+        assert (row.email, row.password_hash) == ("alice@example.com", "$argon2id$hash")

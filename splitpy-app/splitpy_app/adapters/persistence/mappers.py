@@ -12,6 +12,7 @@ from splitpy_app.adapters.persistence.models import (
     PaymentRow,
     ShareRow,
     SplitType,
+    UserRow,
 )
 from splitpy_app.application.ports import RecordedEvent
 from splitpy_core.domain import events
@@ -23,6 +24,7 @@ from splitpy_core.domain.member import Member, Role
 from splitpy_core.domain.money import Currency, Money
 from splitpy_core.domain.payment import Payment
 from splitpy_core.domain.split import EqualSplit, ExactSplit, PercentageSplit, SplitStrategy
+from splitpy_core.domain.user import Email, User
 
 
 def group_to_row(group: Group) -> GroupRow:
@@ -65,6 +67,19 @@ def event_to_row(event: events.DomainEvent, *, at: datetime) -> EventRow:
 
 def event_from_row(row: EventRow) -> RecordedEvent:
     return RecordedEvent(_event_from_row(row), row.occurred_at)
+
+
+def user_to_row(user: User) -> UserRow:
+    return UserRow(
+        id=user.id.value,
+        email=user.email.address,
+        display_name=user.display_name,
+        password_hash=user.password_hash,
+    )
+
+
+def user_from_row(row: UserRow) -> User:
+    return User(UserId(row.id), Email(row.email), row.display_name, row.password_hash)
 
 
 def _member_to_row(member: Member) -> MemberRow:

@@ -13,14 +13,17 @@ from splitpy_app.adapters.persistence.mappers import (
     event_to_row,
     group_from_row,
     group_to_row,
+    user_from_row,
+    user_to_row,
 )
-from splitpy_app.adapters.persistence.models import EventRow, GroupRow, MemberRow
+from splitpy_app.adapters.persistence.models import EventRow, GroupRow, MemberRow, UserRow
 from splitpy_app.application.ports import RecordedEvent
-from splitpy_core.domain.errors import GroupNotFound
+from splitpy_core.domain.errors import EmailAlreadyRegistered, GroupNotFound, UserNotFound
 from splitpy_core.domain.events import DomainEvent
 from splitpy_core.domain.group import Group, GroupStatus
 from splitpy_core.domain.ids import GroupId, UserId
 from splitpy_core.domain.money import Currency
+from splitpy_core.domain.user import Email, User
 from splitpy_core.ports.group_repository import ConcurrencyConflict, GroupSummary
 
 
@@ -94,11 +97,40 @@ class SqlAlchemyEventStore:
         return [event_from_row(row) for row in rows]
 
 
+class SqlAlchemyUserRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get(self, user_id: UserId) -> User:
+        row = self._session.get(UserRow, user_id.value)
+        if row is None:
+            raise UserNotFound(f"user {user_id} not found")
+        return user_from_row(row)
+
+    def get_by_email(self, email: Email) -> User:
+        row = self._session.scalar(select(UserRow).where(UserRow.email == email.address))
+        if row is None:
+            raise UserNotFound(f"no user with email {email.address}")
+        return user_from_row(row)
+
+    def add(self, user: User) -> None:
+        taken = select(UserRow.id).where(UserRow.email == user.email.address)
+        if self._session.scalar(taken) is not None:
+            raise EmailAlreadyRegistered(f"{user.email.address} is already registered")
+        self._session.add(user_to_row(user))
+        try:
+            self._session.flush()
+        except IntegrityError as error:
+            # Another unit registered the same email after the check above.
+            raise EmailAlreadyRegistered(f"{user.email.address} is already registered") from error
+
+
 class SqlAlchemyUnitOfWork:
     """One session per unit: commit commits it, leaving the unit discards the rest."""
 
     groups: SqlAlchemyGroupRepository
     events: SqlAlchemyEventStore
+    users: SqlAlchemyUserRepository
 
     def __init__(self, sessions: sessionmaker[Session]) -> None:
         self._sessions = sessions
@@ -107,6 +139,7 @@ class SqlAlchemyUnitOfWork:
         self._session = self._sessions()
         self.groups = SqlAlchemyGroupRepository(self._session)
         self.events = SqlAlchemyEventStore(self._session)
+        self.users = SqlAlchemyUserRepository(self._session)
         return self
 
     def __exit__(self, *exc_info: object) -> None:

@@ -14,6 +14,7 @@ from splitpy_app.adapters.persistence.models import (
     GroupRow,
     PaymentRow,
     ShareRow,
+    UserRow,
 )
 
 
@@ -89,6 +90,7 @@ class TestColumns:
             "expense_shares",
             "payments",
             "domain_events",
+            "users",
         }
 
 
@@ -127,3 +129,15 @@ class TestConstraints:
     def test_i08_payment_amount_must_be_positive(self, session):
         with pytest.raises(IntegrityError):
             store(session, group_row(payments=[payment_row(amount_cents=0)]))
+
+
+class TestUsers:
+    def test_rf01_two_users_cannot_share_an_email(self, session):
+        session.add(
+            UserRow(id=ALICE.value, email="a@example.com", display_name="A", password_hash="h")
+        )
+        session.add(
+            UserRow(id=BOB.value, email="a@example.com", display_name="B", password_hash="h")
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()

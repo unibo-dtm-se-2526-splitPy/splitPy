@@ -10,12 +10,16 @@ from splitpy_core.domain.errors import (
     AlreadyAMember,
     CurrencyMismatch,
     DomainError,
+    EmailAlreadyRegistered,
     EmptyParticipantSet,
     EntityNotFound,
     ExpenseNotFound,
     GroupArchived,
     GroupNotFound,
+    IdentityError,
+    InvalidCredentials,
     InvalidDateRange,
+    InvalidEmail,
     InvalidPayment,
     MemberHasNonZeroBalance,
     MembershipError,
@@ -29,6 +33,7 @@ from splitpy_core.domain.errors import (
     SplitError,
     SubCentAmount,
     UnsupportedCurrency,
+    UserNotFound,
 )
 
 HIERARCHY = {
@@ -50,10 +55,15 @@ HIERARCHY = {
     GroupArchived: DomainError,
     InvalidPayment: DomainError,
     InvalidDateRange: DomainError,
+    IdentityError: DomainError,
+    InvalidEmail: IdentityError,
+    EmailAlreadyRegistered: IdentityError,
+    InvalidCredentials: IdentityError,
     EntityNotFound: DomainError,
     GroupNotFound: EntityNotFound,
     ExpenseNotFound: EntityNotFound,
     PaymentNotFound: EntityNotFound,
+    UserNotFound: EntityNotFound,
 }
 
 ALL_ERRORS = [DomainError, *HIERARCHY]
@@ -99,6 +109,7 @@ class TestCodes:
         assert GroupNotFound.code == "GROUP_NOT_FOUND"
         assert SubCentAmount.code == "SUB_CENT_AMOUNT"
         assert UnsupportedCurrency.code == "UNSUPPORTED_CURRENCY"
+        assert EmailAlreadyRegistered.code == "EMAIL_ALREADY_REGISTERED"
 
     def test_error_instance_exposes_code_and_message(self):
         error = CurrencyMismatch("cannot combine EUR with USD")

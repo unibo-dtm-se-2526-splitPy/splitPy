@@ -50,7 +50,7 @@ class TestComputeSettlement:
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB, CAROL)
         store_dinners(uow, ("30.00", DAY))
-        plan = ComputeSettlement(uow).execute(group_id=GROUP_ID)
+        plan = ComputeSettlement(uow).execute(group_id=GROUP_ID, by=ALICE)
         assert set(plan.transfers) == {
             Transfer(BOB, ALICE, eur("10.00")),
             Transfer(CAROL, ALICE, eur("10.00")),
@@ -60,12 +60,12 @@ class TestComputeSettlement:
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB, CAROL)
         store_dinners(uow, ("30.00", DAY))
-        ComputeSettlement(uow).execute(group_id=GROUP_ID)
+        ComputeSettlement(uow).execute(group_id=GROUP_ID, by=ALICE)
         assert load(uow).version == 2
 
     def test_unknown_group_is_not_found(self):
         with pytest.raises(GroupNotFound):
-            ComputeSettlement(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            ComputeSettlement(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)
 
 
 class TestGenerateReport:
@@ -73,13 +73,15 @@ class TestGenerateReport:
         uow = InMemoryUnitOfWork()
         stored_group(uow, BOB, CAROL)
         store_dinners(uow, ("30.00", DAY), ("60.00", date(2026, 2, 10)))
-        report = GenerateReport(uow).execute(group_id=GROUP_ID, period=JANUARY)
+        report = GenerateReport(uow).execute(group_id=GROUP_ID, by=ALICE, period=JANUARY)
         assert (report.period, report.total) == (JANUARY, eur("30.00"))
         assert report.by_category == {Category.FOOD: eur("30.00")}
 
     def test_unknown_group_is_not_found(self):
         with pytest.raises(GroupNotFound):
-            GenerateReport(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, period=JANUARY)
+            GenerateReport(InMemoryUnitOfWork()).execute(
+                group_id=GROUP_ID, by=ALICE, period=JANUARY
+            )
 
 
 class TestComputeBalances:
@@ -88,7 +90,7 @@ class TestComputeBalances:
         stored_group(uow, BOB, CAROL)
         store_dinners(uow, ("30.00", DAY))
 
-        balances = ComputeBalances(uow).execute(group_id=GROUP_ID)
+        balances = ComputeBalances(uow).execute(group_id=GROUP_ID, by=ALICE)
 
         assert balances.by_member == {
             ALICE: eur("20.00"),
@@ -98,7 +100,7 @@ class TestComputeBalances:
 
     def test_rf10_unknown_group_raises_group_not_found(self):
         with pytest.raises(GroupNotFound):
-            ComputeBalances(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            ComputeBalances(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)
 
 
 class TestListActivity:
@@ -113,11 +115,11 @@ class TestListActivity:
             uow.events.append([archived, other], at=NOW)
             uow.commit()
 
-        assert ListActivity(uow).execute(group_id=GROUP_ID) == [
+        assert ListActivity(uow).execute(group_id=GROUP_ID, by=ALICE) == [
             RecordedEvent(archived, NOW),
             RecordedEvent(added, T0),
         ]
 
     def test_rf15_unknown_group_raises_group_not_found(self):
         with pytest.raises(GroupNotFound):
-            ListActivity(InMemoryUnitOfWork()).execute(group_id=GROUP_ID)
+            ListActivity(InMemoryUnitOfWork()).execute(group_id=GROUP_ID, by=ALICE)

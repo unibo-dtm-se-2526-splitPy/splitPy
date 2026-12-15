@@ -24,5 +24,5 @@ def record_payment(
 
 @router.get("")
 def list_payments(group_id: UUID, by: CurrentUser, services: AppServices) -> list[PaymentResponse]:
-    payments = ListPayments(services.units()).execute(group_id=GroupId(group_id))
+    payments = ListPayments(services.units()).execute(group_id=GroupId(group_id), by=by)
     return [PaymentResponse.from_domain(payment) for payment in payments]

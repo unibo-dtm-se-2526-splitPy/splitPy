@@ -8,6 +8,7 @@ from typing import Protocol, Self
 from splitpy_core.domain.events import DomainEvent
 from splitpy_core.domain.ids import GroupId
 from splitpy_core.ports.group_repository import GroupRepository
+from splitpy_core.ports.user_repository import UserRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,10 +28,11 @@ class EventStore(Protocol):
 
 
 class UnitOfWork(Protocol):
-    """One per use case: writes to groups and events become visible together, on commit."""
+    """One per use case: writes to groups, events and users become visible together, on commit."""
 
     groups: GroupRepository
     events: EventStore
+    users: UserRepository
 
     def __enter__(self) -> Self: ...
 
